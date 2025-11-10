@@ -1,0 +1,35 @@
+[
+  {
+    "id": "1762781700698",
+    "status": true,
+    "thumbnails": [],
+    "title": "Imperial estilo Criollo",
+    "description": "Mate Imperial estilo Criollo interior de Calabaza con Virola de Alpaca y Base de Cuero Repijado ",
+    "code": "IMCR",
+    "price": 50625,
+    "stock": 5,
+    "category": "Mate"
+  },
+  {
+    "id": "1762782627296",
+    "status": true,
+    "thumbnails": [],
+    "title": "Imperial Clásico Repujado",
+    "description": "Mate Imperial Clásico interior de Calabaza con Virola de Alpaca Lisa y Cuero Repujado ",
+    "code": "ICR",
+    "price": 43875,
+    "stock": 5,
+    "category": "Mate"
+  },
+  {
+    "id": "1762783185454",
+    "status": true,
+    "thumbnails": [],
+    "title": "Imperial Clásico",
+    "description": "Mate Imperial Clásico interior de Calabaza con Virola de Alpaca Lisa y Cuero Liso ",
+    "code": "IC",
+    "price": 39375,
+    "stock": 5,
+    "category": "Mate"
+  }
+]
