@@ -1,68 +1,83 @@
-import fs from "fs/promises";
-import path from "path";
-import { fileURLToPath } from "url";
+import { Router } from "express";
+import ProductManager from "../managers/ProductManager.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const router = Router();
+const pm = new ProductManager();
 
-export default class ProductManager {
-    constructor(filename = "products.json") {
-        this.filePath = path.join(__dirname, "..", "data", filename);
+router.get("/", async (req, res) => {
+    try {
+        const products = await pm.getProducts();
+        return res.json({ status: "success", payload: products });
+    } catch (error) {
+        return res.status(500).json({ status: "error", message: error.message });
     }
+});
 
-    async _readFile() {
-        try {
-        const data = await fs.readFile(this.filePath, "utf-8");
-        return JSON.parse(data);
-        } catch (err) {
-        // si no existe, devolvemos array vacío
-        return [];
+router.get("/:pid", async (req, res) => {
+    try {
+        const product = await pm.getProductById(req.params.pid);
+        if (!product)
+            return res.status(404).json({ status: "error", message: "Producto no encontrado" });
+
+        return res.json({ status: "success", payload: product });
+    } catch (error) {
+        return res.status(500).json({ status: "error", message: error.message });
+    }
+});
+
+router.post("/", async (req, res) => {
+    try {
+        const body = req.body;
+
+        // Validaciones mínimas
+        const required = ["title", "description", "code", "price", "stock", "category"];
+        const missing = required.filter(k => body[k] === undefined);
+
+        if (missing.length) {
+            return res.status(400).json({
+                status: "error",
+                message: `Faltan campos obligatorios: ${missing.join(", ")}`
+            });
         }
-    }
 
-    async _writeFile(data) {
-        await fs.writeFile(this.filePath, JSON.stringify(data, null, 2));
-    }
+        // Validación de tipos
+        if (typeof body.price !== "number" || typeof body.stock !== "number") {
+            return res.status(400).json({
+                status: "error",
+                message: "Price y Stock deben ser numéricos"
+            });
+        }
 
-    async getProducts() {
-        return await this._readFile();
+        const newProduct = await pm.addProduct(body);
+        return res.status(201).json({ status: "success", payload: newProduct });
+    } catch (error) {
+        return res.status(500).json({ status: "error", message: error.message });
     }
+});
 
-    async getProductById(id) {
-        const products = await this._readFile();
-        return products.find(p => String(p.id) === String(id));
-    }
+router.put("/:pid", async (req, res) => {
+    try {
+        const updated = await pm.updateProduct(req.params.pid, req.body);
+        if (!updated)
+            return res.status(404).json({ status: "error", message: "Producto no encontrado" });
 
-    async addProduct(productData) {
-        const products = await this._readFile();
-        // Generar ID único (timestamp + random corto para evitar duplicados)
-        const id = Date.now().toString();
-        const newProduct = {
-        id,
-        status: productData.status ?? true,
-        thumbnails: productData.thumbnails ?? [],
-        ...productData
-        };
-        products.push(newProduct);
-        await this._writeFile(products);
-        return newProduct;
+        return res.json({ status: "success", payload: updated });
+    } catch (error) {
+        return res.status(500).json({ status: "error", message: error.message });
     }
+});
 
-    async updateProduct(id, updatedFields) {
-        const products = await this._readFile();
-        const idx = products.findIndex(p => String(p.id) === String(id));
-        if (idx === -1) return null;
-        // No permitir cambiar id
-        const idValue = products[idx].id;
-        products[idx] = { ...products[idx], ...updatedFields, id: idValue };
-        await this._writeFile(products);
-        return products[idx];
-    }
+router.delete("/:pid", async (req, res) => {
+    try {
+        const success = await pm.deleteProduct(req.params.pid);
 
-    async deleteProduct(id) {
-        const products = await this._readFile();
-        const filtered = products.filter(p => String(p.id) !== String(id));
-        await this._writeFile(filtered);
-        return;
+        if (!success)
+            return res.status(404).json({ status: "error", message: "Producto no encontrado" });
+
+        return res.status(204).send();
+    } catch (error) {
+        return res.status(500).json({ status: "error", message: error.message });
     }
-}
+});
+
+export default router;
